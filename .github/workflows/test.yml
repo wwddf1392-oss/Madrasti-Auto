@@ -5,11 +5,16 @@ on:
   push:
     branches:
       - main
-
   workflow_dispatch:
-
   schedule:
     - cron: "*/5 * * * *"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: telegram-reader
+  cancel-in-progress: false
 
 jobs:
   test:
@@ -27,13 +32,15 @@ jobs:
       - name: Install libraries
         run: pip install -r requirements.txt
 
-      - name: Restore previous state
-        uses: actions/cache@v4
-        with:
-          path: state.json
-          key: telegram-state-${{ github.run_id }}
-          restore-keys: |
-            telegram-state-
-
       - name: Run Telegram reader
         run: python main.py
+
+      - name: Save state permanently
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add state.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update Telegram state [skip ci]"
+            git push
+          fi
