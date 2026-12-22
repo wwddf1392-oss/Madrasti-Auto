@@ -24,5 +24,19 @@ jobs:
       - name: Install libraries
         run: pip install -r requirements.txt
 
+            - name: Restore previous state
+        uses: actions/cache@v4
+        with:
+          path: state.json
+          key: telegram-state-${{ github.run_id }}
+          restore-keys: |
+            telegram-state-
+
       - name: Run Telegram reader
         run: python main.py
+
+      - name: Save updated state
+        uses: actions/cache/save@v4
+        with:
+          path: state.json
+          key: telegram-state-${{ github.run_id }}
